@@ -33,12 +33,14 @@ export const works = [
     id:'galilee', name:'加利利海上的奶蛙', en:'Little Mariners of Galilee', artist:'画境 · 特别篇', date:'2026', style:'数字油画', flat:true,
     note:'大浪正拍上船头，七只奶蛙挤在一艘木船上。红衣水手攥紧帆索，仰头望向云缝里漏下的光。顺着那道光，还能看见破帆上一根根透亮的细线。',
     source:'https://www.douyin.com/video/7657430826858324553',
+    inspiration:'灵感来自掂cc的同名短片',
     focus:'52% 49%', mobile:'36% 49%'
   },
   {
-    id:'snow', name:'奶蛙·风雪山神庙', en:'Snow at the Mountain Temple', artist:'画境 · 特别篇', date:'2026', style:'数字油画', flat:true,
-    note:'草料场的火还在烧。山神庙外，奶蛙把包袱往肩上挪了挪，斗笠上已经积了一层雪。远处的火光和近处的一盏小灯，被风里扬起的红围巾连在了一起。',
-    inspiration:'取材于《水浒传》林教头风雪山神庙一节',
-    focus:'62% 43%', mobile:'68% 42%'
+    id:'snow', file:'snow-ink', portrait:true, name:'奶蛙·风雪山神庙', en:'Snow at the Mountain Temple', artist:'画境 · 特别篇', date:'2026', style:'数字水彩', flat:true,
+    note:'酒葫芦在肩头晃了一下。奶蛙回头望去，来时的脚印已叫大雪盖住了。风把两根系带吹得老远，白袍的边缘也渐渐融进了雪里。',
+    source:'https://plaza.rakuten.co.jp/suiko108/diary/200801240000/',
+    inspiration:'构图参考正子公也《绘卷水浒传》插画',
+    focus:'50% 5%', mobile:'77% 28%'
   }
 ]

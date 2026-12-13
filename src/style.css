@@ -19,7 +19,7 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.65;strok
 .walk.quiet #world{cursor:none}
 #world:active{cursor:grabbing}
 #gallery{transition:opacity 1s,transform 1.45s var(--ease),filter 1s;transform:scale(1.001);transform-origin:54% 53%}
-#slides{transform:scale(1.025);will-change:transform}
+#slides{transform:scale(1.025);will-change:transform;background:center / cover no-repeat}
 .slide{object-fit:cover;opacity:0;transform:scale(1.065);transition:opacity 1.05s var(--ease),transform 2.4s var(--ease);pointer-events:none}
 .slide.show{opacity:1;transform:scale(1)}
 #dust,#shade{pointer-events:none}
@@ -75,6 +75,7 @@ footer{bottom:max(5.7vh,env(safe-area-inset-bottom));height:calc(var(--thumb)*.6
 #picks{gap:clamp(11px,.94vw,24px)}
 .pick{width:var(--thumb);height:calc(var(--thumb)*.68);position:relative;border-radius:5px;opacity:.77;box-shadow:0 2px 12px #0003}
 .pick img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.pick img[src$="snow-ink-sm.webp"]{object-position:50% 19%}
 .pick::after{content:"";position:absolute;inset:-1px;border:1px solid #fff5;border-radius:6px;transition:inset .4s var(--ease),border-color .35s}
 .pick[aria-current=true]{opacity:1}
 .pick[aria-current=true]::after{inset:-5px;border:2px solid var(--gold);border-radius:9px}
@@ -172,8 +173,19 @@ dialog .source{color:#ebe7db99;font-size:13px;margin-top:9px}
 /* Eight works share a centered strip, including on narrow display widths. */
 :root{--thumb:clamp(46px,5.33vw,100px)}
 .source a{color:var(--gold);text-underline-offset:4px}
+.source span{white-space:nowrap}
 h1.epic{font-size:clamp(44px,min(4.84vw,8.72vh),118px);letter-spacing:.055em}
 #app[data-active=galilee]:not(.walk) #shade{background:linear-gradient(180deg,#03070952,transparent 24%,transparent 63%,#040914a6),radial-gradient(ellipse 56% 90% at 3% 72%,#000710b0,transparent 82%)}
+/* The portrait stays uncropped in the viewer. Extend the snowy wash under the gallery title. */
+#app[data-active=snow]:not(.walk) #shade{background:linear-gradient(180deg,#1323447a,transparent 21%,transparent 47%,#091e43ab 100%),radial-gradient(ellipse 82% 84% at 0 70%,#0d1f45bf,#132d5944 61%,transparent 80%)}
+@media(min-aspect-ratio:1/1){
+ #app[data-active=snow] #slides{background-size:max(122%,240dvh) auto;background-position:left top}
+ #app[data-active=snow] #slides::before{content:"";position:absolute;inset:0;background:linear-gradient(#6996d72b,#abc5f185 42%,#dee9fc 77%)}
+ .slide.portrait{left:auto;right:0;width:clamp(75dvh,64vw,105dvh);mask-image:linear-gradient(90deg,transparent,#000 18%)}
+}
+@media(max-width:760px) and (orientation:portrait){
+ #app[data-active=snow]:not(.walk) #shade{background:linear-gradient(180deg,#0f214483,transparent 21%,transparent 37%,#112950ab 55%,#0e2346c4 100%)}
+}
 @media(max-width:1000px){
  :root{--thumb:5.45vw}#picks{gap:1vw}.strip{gap:.7vw}
  .step{width:32px}#details{gap:7px;font-size:13px}

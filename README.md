@@ -13,11 +13,11 @@
 | [日出·印象](https://zhazhahehedian.github.io/artscape/#dawn) | 与渔船擦肩，迎着晨光驶向勒阿弗尔港 |
 | [清明上河图](https://zhazhahehedian.github.io/artscape/#qingming) | 从汴河水面穿过虹桥，回望两岸茶楼、市集和漕船 |
 | [加利利海上的奶蛙](https://zhazhahehedian.github.io/artscape/#galilee) | 平面欣赏，云缝里的一束光照亮了船帆和七只奶蛙 |
-| [奶蛙·风雪山神庙](https://zhazhahehedian.github.io/artscape/#snow) | 平面欣赏，风雪里的一条红围巾连着远处的火光 |
+| [奶蛙·风雪山神庙](https://zhazhahehedian.github.io/artscape/#snow) | 竖幅水彩，奶蛙披着白袍在风雪里回首 |
 
 前六幅取自公版画作扫描图。《千里江山图》和《清明上河图》选取绢本长卷局部，四件欧洲作品为布面油画。漫游中的场景与人物均由程序重建，画外区域和建筑比例有艺术加工。
 
-《清明上河图》的自动航程约 52 秒，从水面视角过渡到俯瞰长卷。两幅奶蛙特别篇是 AI 绘制的数字油画，分别取材于[掂cc的短片](https://www.douyin.com/video/7657430826858324553)和《水浒传》。
+《清明上河图》的自动航程约 52 秒，从水面视角过渡到俯瞰长卷。两幅奶蛙特别篇均由 AI 绘制。横幅油画取材于[掂cc的短片](https://www.douyin.com/video/7657430826858324553)，竖幅水彩参考了正子公也在[《绘卷水浒传》网络版第十回](https://plaza.rakuten.co.jp/suiko108/diary/200801240000/)中所绘的白衣林冲。
 
 ## 操作
 

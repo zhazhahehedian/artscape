@@ -13,7 +13,7 @@ $('total').textContent=number(works.length)
 let index=-1,walking=false,loading=false,world,sound=false,noticeTimer,material=0
 const styles=['厚涂','点彩','柔彩']
 const work=()=>works[index]
-const url=(id,preview=false)=>'./art/'+id+(preview?'-sm':'')+'.webp'
+const url=(w,preview=false)=>'./art/'+(w.file||w.id)+(preview?'-sm':'')+'.webp'
 function notify(text,ms=2800){
   clearTimeout(noticeTimer)
   $('notice').textContent=text
@@ -28,13 +28,13 @@ for(const [i,w] of works.entries()){
   b.className='pick'
   b.title=w.name
   b.setAttribute('aria-label',w.name)
-  b.innerHTML='<img draggable="false" src="'+url(w.id,true)+'" alt="">'
+  b.innerHTML='<img draggable="false" src="'+url(w,true)+'" alt="">'
   b.onclick=()=>select(i)
   $('picks').append(b)
   buttons.push(b)
   const img=new Image()
   img.alt=w.name
-  img.className='slide'
+  img.className=w.portrait?'slide portrait':'slide'
   img.draggable=false
   img.style.filter=w.filter||'none'
   images.push(img)
@@ -48,7 +48,7 @@ function select(i){
   if(i===index)return
   index=i
   const w=work(),img=images[i]
-  if(!img.hasAttribute('src'))img.src=url(w.id)
+  if(!img.hasAttribute('src'))img.src=url(w)
   if(i!==0)gallery.dataset.bright='true'
   else delete gallery.dataset.bright
   const show=()=>{
@@ -56,10 +56,10 @@ function select(i){
     images.forEach((image,j)=>image.classList.toggle('show',i===j))
   }
   img.decode().then(show,()=>{
-    if(!img.src.endsWith('-sm.webp'))img.src=url(w.id,true)
+    if(!img.src.endsWith('-sm.webp'))img.src=url(w,true)
     show()
   })
-  gallery.style.background='center / cover url("'+url(w.id,true)+'")'
+  gallery.style.backgroundImage='url("'+url(w,!w.portrait)+'")'
   $('name').textContent=w.name
   $('name').classList.toggle('long',w.name.length>4)
   $('name').classList.toggle('epic',w.name.length>6)
@@ -130,11 +130,11 @@ modal.onclick=e=>{if(e.target===modal)modal.close()}
 $('dismiss').onclick=()=>modal.close()
 $('details').onclick=()=>{
   const w=work()
-  const credit=w.source?'<a href="'+w.source+'" target="_blank" rel="noopener noreferrer">灵感来自掂cc的同名短片 ↗</a>':w.inspiration
+  const credit=w.source?'<a href="'+w.source+'" target="_blank" rel="noopener noreferrer">'+w.inspiration+' ↗</a>':w.inspiration
   openPanel(`<small>${w.en}</small><h2 id="dialogTitle">${w.name}</h2>
     <img src="${images[index].src}" alt="${w.name}">
     <p class="meta">${w.artist} · ${w.date} · ${w.style}</p>
-    <p>${w.note}</p><p class="source">${w.flat?credit+' · AI 绘制':w.museum+'藏'}</p>
+    <p>${w.note}</p><p class="source">${w.flat?credit+'<span> · AI 绘制</span>':w.museum+'藏'}</p>
     <button class="option" id="inspect">${w.flat?'欣赏全画':'放大看原作'}</button>`)
   $('inspect').onclick=()=>{modal.close();inspect()}
 }
@@ -148,7 +148,7 @@ $('guide').onclick=()=>{
   openPanel(`<small>Visitor guide</small><h2 id="dialogTitle">观展指南</h2>
     <p>${work().flat?'两幅奶蛙特别篇以平面画作展出。打开全画后，可以放大看细节，也可以保存无文字的图片。':work().route+' 在画里轻点一下，惊起飞鸟、唤出流萤，或让水面泛起涟漪。'}</p>
     <dl>${rows.map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('')}</dl>
-    <p class="source">画廊收录六幅可漫游的中外名画和两幅奶蛙主题数字油画。</p>`)
+    <p class="source">画廊收录六幅可漫游的中外名画和两幅奶蛙主题画作。</p>`)
 }
 function inspect(){inspectArtwork(app,images[index])}
 function tourUI(on){
