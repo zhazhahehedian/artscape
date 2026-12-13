@@ -55,6 +55,29 @@ const scores = {
       [39, 50, 55, 65, 67, 62, 58], [34, 53, 60, 65, 0, 60, 0],
     ],
   },
+  qingming: {
+    period: 6.4, beats: [0, .24, .38, .68], attack: .009, sustain: 3.8,
+    partials: [[1, 1, 1], [2.002, .48, .67], [3.009, .34, .31], [5.02, .2, .19], [7.04, .08, .11]],
+    wind: [[370, .045, .09], [1190, .019, .21]],
+    bars: [
+      [38, 50, 57, 62, 66, 69, 71], [33, 52, 57, 69, 64, 62, 0],
+      [35, 50, 54, 59, 62, 66, 69], [40, 52, 59, 64, 66, 0, 62],
+      [38, 50, 57, 69, 71, 74, 76], [35, 54, 62, 78, 74, 71, 69],
+      [33, 52, 57, 66, 64, 62, 59], [38, 50, 57, 57, 64, 62, 0],
+    ],
+  },
+  galilee: {
+    // Eight bars follow the 27.6 s voyage. The choir opens up in bars 5–6.
+    period: 3.45, beats: [0, .25, .5, .75], attack: .12, sustain: 3.2,
+    partials: [[1, 1, 1], [2.005, .32, .67], [3.01, .16, .41]],
+    wind: [[184, .056, .12], [880, .016, .18]],
+    bars: [
+      [38, 53, 57, 62, 0, 57, 0], [34, 50, 53, 62, 0, 65, 0],
+      [36, 52, 55, 64, 0, 67, 65], [33, 52, 57, 62, 61, 0, 0],
+      [38, 54, 57, 62, 0, 69, 0], [31, 50, 59, 66, 0, 64, 0],
+      [34, 50, 53, 65, 0, 62, 0], [33, 52, 55, 64, 0, 61, 0],
+    ],
+  },
 }
 
 const hz = note => 440 * 2 ** ((note - 69) / 12)
@@ -140,10 +163,113 @@ function note(bus, score, start, pitch, gain) {
   }
 }
 
-function phrase(bus, scene, start, count) {
+// A short sheet of water. Rising filter sweeps give the breaking edge its spray.
+function wash(bus, noise, start, from, to, gain, attack, tail) {
+  const ctx = bus.context
+  const source = ctx.createBufferSource()
+  source.buffer = noise
+  const filter = ctx.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.Q.value = .72
+  filter.frequency.setValueAtTime(from, start)
+  filter.frequency.exponentialRampToValueAtTime(to, start + attack)
+  filter.frequency.exponentialRampToValueAtTime(from, start + attack + tail)
+  const amp = ctx.createGain()
+  amp.gain.setValueAtTime(0, start)
+  amp.gain.linearRampToValueAtTime(gain, start + attack)
+  amp.gain.linearRampToValueAtTime(0, start + attack + tail)
+  source.connect(filter).connect(amp).connect(bus)
+  source.start(start, rand(0, noise.duration - attack - tail), attack + tail)
+}
+
+function oars(bus, noise, start, period) {
+  for (const side of [-1, 1]) {
+    const water = pan(bus, side * .59)
+    const t = start + (side < 0 ? .46 : .46 + period / 2) + rand(-.08, .08)
+    // The oar creaks against its pin, digs into the river and drips on the lift.
+    tone(water, t, 158, .024, .035, .5, .85)
+    tone(water, t + .06, rand(335, 360), .009, .13, .46, .77)
+    wash(water, noise, t + .11, 320, 1060, .089, .24, 1.09)
+    wash(water, noise, t + .77, 960, 1960, .035, .11, .42)
+    for (let j = 0; j < 3; j++) {
+      tone(water, t + 1.12 + rand(0, .46), rand(360, 720), .01, .036, .23, 1.5)
+    }
+  }
+}
+
+// Shape harmonics around two vowel resonances. Two singers per voice take
+// slightly different breaths and approach the same pitch from opposite sides.
+function choir(bus, start, pitch, level, light) {
+  const ctx = bus.context
+  const f = hz(pitch)
+  const harmonics = new Float32Array(20)
+  for (let i = 1; i < harmonics.length; i++) {
+    const band = (center, width) => Math.exp(-(((i * f - center) / width) ** 2))
+    harmonics[i] = (.27 + 1.25 * band(light ? 690 : 410, 180) + .83 * band(light ? 1160 : 830, 210)
+      + .29 * band(2420, 360)) / i
+  }
+  const wave = ctx.createPeriodicWave(new Float32Array(harmonics.length), harmonics)
+  for (const side of [-1, 1]) {
+    const singer = ctx.createOscillator()
+    singer.setPeriodicWave(wave)
+    const t = start + rand(.01, .12)
+    singer.frequency.value = f
+    singer.detune.setValueAtTime(side * 16, t)
+    singer.detune.linearRampToValueAtTime(side * 4, t + .21)
+    const vibrato = ctx.createOscillator()
+    vibrato.frequency.value = rand(4.5, 5.4)
+    const depth = ctx.createGain()
+    depth.gain.value = rand(5, 9)
+    vibrato.connect(depth).connect(singer.detune)
+    const amp = ctx.createGain()
+    amp.gain.setValueAtTime(0, t)
+    amp.gain.linearRampToValueAtTime(level, t + (light ? 1.4 : .67))
+    amp.gain.linearRampToValueAtTime(level * .81, t + 2.49)
+    amp.gain.linearRampToValueAtTime(0, t + 3.89)
+    singer.connect(amp).connect(pan(bus, side * rand(.22, .76)))
+    for (const source of [singer, vibrato]) {
+      source.start(t)
+      source.stop(t + 3.9)
+    }
+  }
+}
+
+function voyage(bus, noise, start, index, bar, score) {
+  const light = index === 4 || index === 5
+  const beat = score.period / 8
+  const bass = hz(bar[0])
+  tone(bus, start, bass, light ? .026 : .058, .42, 3.34, 0, true)
+  for (let i = 1; i <= 3; i++) choir(bus, start, bar[i], light ? .02 : .026, light)
+  if (light) {
+    // A high answer hangs in the air after the last stroke of the drum.
+    for (const [delay, pitch] of [[.15, bar[3]], [.94, bar[5]], [2, bar[2] + 24]]) {
+      note(bus, score, start + delay, pitch, .034)
+    }
+    return
+  }
+  const ease = index === 3
+  const side = index % 2 ? -1 : 1
+  wash(pan(bus, side * .64), noise, start, 104, 390, .19, .83, ease ? 1.6 : 2.89)
+  wash(pan(bus, -side * .49), noise, start + .39, 390, 1510, .076, .73, ease ? 1.1 : 2.33)
+  for (const pulse of (ease ? [0, 2, 3] : [0, 2, 3, 5, 6, 7.5])) {
+    const time = start + pulse * beat
+    const accent = pulse === 0 || pulse === 3 || pulse === 6
+    const drum = accent ? .127 : .062
+    tone(bus, time, 117, drum, .047, 1.54, .48)
+    tone(bus, time, 186, drum * .45, .019, .66, .67)
+    wash(bus, noise, time, 330, 1460, drum * .48, .012, .105)
+  }
+  score.beats.forEach((offset, i) => {
+    if (bar[i + 3]) note(bus, score, start + offset * score.period, bar[i + 3] - 12, .041)
+  })
+}
+
+function phrase(bus, scene, start, count, noise) {
   const score = scores[scene]
   const { bars, period, beats } = score
   const bar = bars[count % bars.length]
+  if (scene === 'galilee') return voyage(bus, noise, start, count % bars.length, bar, score)
+  if (scene === 'qingming') oars(bus, noise, start, period)
   for (let i = 0; i < 3; i++) {
     const voice = pan(bus, [0, -.34, .34][i])
     const f = hz(bar[i])
@@ -160,6 +286,10 @@ function phrase(bus, scene, start, count) {
     note(bus, score, time, pitch, (i === 0 ? .093 : .075) * rand(.84, 1.08))
     if (scene === 'jade' && i === 2 && count % 2) {
       tone(bus, time - .17, hz(pitch - 2), .024, .18, 1, 2 ** (2 / 12))
+    }
+    if (scene === 'qingming' && i === 2) {
+      if (count % 2) tone(bus, time - .18, hz(pitch) * .9, .033, .19, 1.1, 1 / .9)
+      else for (const offset of [.086, .17, .25]) note(bus, score, time + offset, pitch, .026)
     }
   })
   if (['wheat', 'jade'].includes(scene) && count % 3 === 1) {
@@ -243,6 +373,7 @@ export class Soundscape {
     this.bus.connect(this.room)
     this.active = this.scene
     this.sources = ambience(this.bus, this.noise, scores[this.scene].wind)
+    this.started = now
     this.next = now + .09
     this.count = 0
     this.schedule()
@@ -253,7 +384,7 @@ export class Soundscape {
     // Slow background timers must never cause queued bars to play in a burst.
     if (this.next > now + 1.2) return
     this.next = Math.max(this.next, now + .025)
-    phrase(this.bus, this.active, this.next, this.count++)
+    phrase(this.bus, this.active, this.next, this.count++, this.noise)
     this.next += scores[this.active].period
   }
 
@@ -261,6 +392,8 @@ export class Soundscape {
     if (!this.enabled) return
     const score = scores[this.active]
     const now = this.ctx.currentTime
+    // A stay in the gallery must not put the storm ahead of the journey.
+    if (this.active === 'galilee' && now - this.started > .25) this.startScene()
     const chord = score.bars[(this.count - 1) % score.bars.length]
     const pitches = [chord[1] + 12, chord[2] + 12, chord[1] + 24]
     pitches.forEach((pitch, i) => note(this.bus, score, now + .03 + .23 * i, pitch, .049 - i * .009))

@@ -8,6 +8,7 @@ const mobile=matchMedia('(max-aspect-ratio: 4/5)')
 const touch=matchMedia('(pointer: coarse)')
 const number=n=>String(n).padStart(2,'0')
 const buttons=[],images=[]
+$('total').textContent=number(works.length)
 let index=-1,walking=false,loading=false,world,sound=false,noticeTimer,material=0
 const styles=['厚涂','点彩','柔彩']
 const work=()=>works[index]
@@ -60,6 +61,8 @@ function select(i){
   gallery.style.background='center / cover url("'+url(w.id,true)+'")'
   $('name').textContent=w.name
   $('name').classList.toggle('long',w.name.length>4)
+  $('name').classList.toggle('epic',w.name.length>6)
+  app.dataset.active=w.id
   $('english').textContent=w.en
   $('artist').textContent=w.artist
   $('date').textContent=w.date
@@ -118,8 +121,8 @@ $('details').onclick=()=>{
   openPanel(`<small>${w.en}</small><h2 id="dialogTitle">${w.name}</h2>
     <img src="${images[index].src}" alt="${w.name}">
     <p class="meta">${w.artist} · ${w.date} · ${w.style}</p>
-    <p>${w.note}</p><p class="source">${w.museum}藏</p>
-    <button class="option" id="inspect">放大看原作</button>`)
+    <p>${w.note}</p><p class="source">${w.original?'<a href="'+w.source+'" target="_blank" rel="noopener noreferrer">灵感来自掂cc的同名短片 ↗</a> · 封面由 AI 绘制':w.museum+'藏'}</p>
+    <button class="option" id="inspect">放大看${w.original?'画作':'原作'}</button>`)
   $('inspect').onclick=()=>{modal.close();inspect()}
 }
 $('guide').onclick=()=>{
@@ -127,9 +130,9 @@ $('guide').onclick=()=>{
     [['切换作品','左右轻扫'],['移动','拖动摇杆'],['转动视角','滑动画面'],['放大或缩小','双指捏合'],['漫游与笔触','屏幕下方工具栏']]:
     [['切换画作','← →　或滚轮'],['走进画中 / 返回','Enter　/　Esc'],['向前后左右移动','W　A　S　D'],['环顾四周','按住拖动或方向键'],['调整视野','滚轮'],['自动漫游 / 回到起点','R　/　0'],['切换笔触 / 保存画面','V　/　E'],['隐藏工具栏','H'],['声音 / 全屏','M　/　F']]
   openPanel(`<small>Visitor guide</small><h2 id="dialogTitle">观展指南</h2>
-    <p>${work().route} 在画里轻点一下，惊起飞鸟、唤出流萤，或让水面泛起涟漪。</p>
+    <p>${work().route} ${work().id==='galilee'?'轻点海面呼唤雷光。开启声音，听风声里浮现的合唱。':'在画里轻点一下，惊起飞鸟、唤出流萤，或让水面泛起涟漪。'}</p>
     <dl>${rows.map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('')}</dl>
-    <p class="source">画廊展示原作扫描图。漫游空间依据画中景物重新构建。</p>`)
+    <p class="source">画廊收录六幅古典画作和一部原创特别篇。漫游空间依据画中景物重新构建。</p>`)
 }
 function inspect(){
   const img=images[index].cloneNode()
@@ -177,7 +180,8 @@ async function enter(){
     app.classList.add('walk')
     wake()
     audio.chime()
-    notify(touch.matches?'拖动摇杆移动，滑动画面环顾四周':'W A S D 移动　·　拖动环顾四周　·　滚轮调整视野',4900)
+    const hint=touch.matches?'拖动摇杆移动，滑动画面环顾四周':'W A S D 移动　·　拖动环顾四周　·　滚轮调整视野'
+    notify(work().id==='galilee'?'轻点海面呼唤雷光　·　拖动环顾四周':hint,4100)
   }catch(error){
     console.error(error)
     openPanel('<small>Art viewer</small><h2 id="dialogTitle">原作细看</h2><p>立体漫游暂时无法启动。请确认浏览器已开启硬件加速并支持 WebGL 2，也可以先放大原作欣赏笔触。</p><button class="option" id="flat">放大看原作</button>')

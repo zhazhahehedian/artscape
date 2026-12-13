@@ -157,3 +157,27 @@ dialog .source{color:#ebe7db99;font-size:13px;margin-top:9px}
 .inspection button{background:#0e1626b3}
 .inspection .circle{font-size:23px}
 #app:not(.walk):has([data-bright]) #shade{background:linear-gradient(180deg,rgba(1,10,24,.5),transparent 22%,transparent 46%,rgba(3,9,17,.72) 100%),radial-gradient(ellipse 73% 96% at 0 70%,#070e1cc9,#020d204d 55%,transparent 76%)}
+/* Seven works share a centered strip, including on narrow display widths. */
+:root{--thumb:clamp(50px,5.7vw,105px)}
+.source a{color:var(--gold);text-underline-offset:4px}
+h1.epic{font-size:clamp(44px,min(4.84vw,8.72vh),118px);letter-spacing:.055em}
+#app[data-active=galilee]:not(.walk) #shade{background:linear-gradient(180deg,#03070952,transparent 24%,transparent 63%,#040914a6),radial-gradient(ellipse 56% 90% at 3% 72%,#000710b0,transparent 82%)}
+@media(max-width:1000px){
+ :root{--thumb:5.9vw}#picks{gap:1.15vw}.strip{gap:.7vw}
+ .step{width:32px}#details{gap:7px;font-size:13px}
+}
+@media(max-width:760px) and (orientation:portrait){
+ :root{--thumb:min(9.45vw,62px)}
+ #picks{gap:2vw}.strip{gap:.8vw}
+ .step{width:7vw}.pick{height:calc(var(--thumb)*.85)}
+ h1.epic{font-size:min(10.1vw,6.25vh)}
+ #english{max-width:79vw;line-height:1.65}
+}
+@media(max-height:590px) and (orientation:landscape){
+ :root{--thumb:min(6.85vw,12vh)}.strip{gap:3px}
+ h1.epic{font-size:min(6.2vw,10.8vh)}
+}
+@media(max-width:760px) and (orientation:landscape){
+ #details span{display:none}.counter i{width:19px}.counter{gap:4px;font-size:12px}
+ .step{width:24px}
+}

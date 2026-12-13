@@ -40,6 +40,13 @@ void main(){
   float az=atan(d.x,-d.z), alt=asin(clamp(d.y,-1.,1.));
   // Ping-pong the outer panels around a full turn, leaving the front intact.
   float u=1.-abs(mod(az*.63662+.5,2.)-1.);
+  if(index==5){
+    vec2 p=d.xz*6.+vec2(0.,time*.012);
+    float cloud=noise2(p)*.37+noise2(p*2.)*.25+noise2(p*6.)*.16+noise2(p*12.)*.08;
+    vec3 col=mix(vec3(.96,.848,.647),vec3(.62,.67,.58),smoothstep(.0,.92,d.y));
+    gl_FragColor=vec4(col+.15*(cloud-.37),1.);
+    return;
+  }
   float panel=atan(d.y,max(.001,length(d.xz)*cos((u-.5)*1.5708)));
   float v=.78-panel*1.01-.106*smoothstep(.0,.40,panel);
   if(index==0)u=.5+tan((u-.5)*1.5708)*.5;
@@ -99,12 +106,27 @@ void main(){
 }`
 export const solidVert = /* glsl */`
 attribute vec3 tint;
+#ifdef RIVER
+attribute vec3 motion;
+uniform float time;
+#endif
 varying vec3 vColor;
 varying vec3 world;
 varying float vDepth;
 void main(){
  world=position;vColor=tint;
- vec4 p=modelViewMatrix*vec4(position,1.);
+ #ifdef RIVER
+ if(motion.z>0.){
+   float upper=smoothstep(.28,1.67,world.y-motion.y);
+   world.xz+=upper*vec2(.047*sin(time*1.45+motion.z),.059*cos(time*1.89+motion.z));
+ }
+ if(motion.x!=0.){
+   float phase=time*1.24+motion.x;
+   world.y+=.053*sin(phase)-.012*(position.z-motion.x)*cos(phase);
+   world.z+=.123*sin(phase*.69);
+ }
+ #endif
+ vec4 p=modelViewMatrix*vec4(world,1.);
  vDepth=-p.z;
  gl_Position=projectionMatrix*p;
 }`
@@ -208,9 +230,10 @@ void main(){
  vec3 base=vec3(.24,.46,.51);
  if(index==3)base=vec3(.16,.48,.51);
  if(index==4)base=vec3(.29,.52,.64);
+ if(index==5)base=vec3(.57,.54,.37);
  vec2 grain=abs(fract(p*vec2(.04,.092)+wave*.009)*2.-1.);
  vec3 paint=texture2D(art,grain).rgb;
- vec3 color=mix(base,sheen,.79-.26*falloff);
+ vec3 color=mix(base,sheen,index==5?.46:.79-.26*falloff);
  color+=.23*(paint-.36);
  color+=(wave-.5)*.14+(crest-.5)*.08;
  float speck=smoothstep(.81,.98,wave*.6+crest*.56);
@@ -231,6 +254,8 @@ varying vec2 vUv;
 uniform sampler2D scene;
 uniform vec2 resolution;
 uniform int medium;
+uniform float focus;
+uniform int index;
 ${noise}
 float lum(vec3 col){return dot(col,vec3(.27,.59,.14));}
 void main(){
@@ -240,7 +265,7 @@ void main(){
  vec2 brush=px*scale;
  vec2 grain=vec2(noise2(point*.204),noise2(point*.193+18.))-.5;
  vec2 fields=vec2(noise2(point*.036),noise2(point*.042-12.))-.5;
- vec2 coord=vUv+brush*(grain*2.85+fields*3.7);
+ vec2 coord=vUv+brush*(grain*2.85+fields*3.7)*(index==5?.41:index==6?mix(.49,.23,focus):1.);
  vec3 color=texture2D(scene,coord).rgb;
  if(medium==1){
    // Staggered daubs, offset and coloured independently.
@@ -268,8 +293,26 @@ void main(){
      color+=clamp(relief,-.066,.094)+(tooth-.5)*.059+grain.x*.042;
    }else color=mix(color,vec3(.72,.70,.63),.12);
  }
+ if(index==5){
+   vec2 t=brush*.95;
+   float edge=length(vec2(
+     lum(texture2D(scene,coord+vec2(t.x,0.)).rgb-texture2D(scene,coord-vec2(t.x,0.)).rgb),
+     lum(texture2D(scene,coord+vec2(0.,t.y)).rgb-texture2D(scene,coord-vec2(0.,t.y)).rgb)
+   ));
+   color=mix(color,vec3(1.,.83,.56)*(.36+.68*lum(color)),.28);
+   color-=min(.14,.43*edge);
+ }
+ if(index==6&&focus>.0){
+   float width=.057+.31*(1.-vUv.y);
+   float dx=(vUv.x-.5)*resolution.x/resolution.y;
+   float shaft=dx/width;
+   float beam=exp(-shaft*shaft)*smoothstep(.08,1.,vUv.y);
+   float mote=noise2(vec2(shaft*12.,.4));
+   color+=focus*beam*vec3(.85,.64,.35)*(.31+.16*mote);
+   color*=1.-focus*.5*smoothstep(.13,.74,length(vUv-.5));
+ }
  float vignette=smoothstep(.31,.74,length(vUv-.5));
- color=mix(vec3(lum(color)),color,1.21);
+ color=mix(vec3(lum(color)),color,index==5?.9:index==6?1.09:1.21);
  color=(color-.45)*1.06+.46;
  color*=1.-.18*vignette;
  color+=(hash(point)-.5)*.044;
