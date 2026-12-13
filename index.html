@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101927">
+  <meta name="description" content="在《星月夜》的村庄里散步，穿过麦田，划入睡莲池。五幅传世名画，五处可自由探索的立体风景。">
+  <title>画境 · ARTSCAPE</title>
+  <link rel="icon" type="image/svg+xml" href="./mark.svg">
+  <link rel="preload" href="./art/starry.webp" as="image" fetchpriority="high">
+  <link rel="preload" href="./fonts/serif.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true"><defs>
+ <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></symbol>
+ <symbol id="shrink" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/></symbol>
+ <symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9.2a2.75 2.75 0 1 1 4.1 2.37C12.3 12.2 12 12.9 12 14M12 16.9v.1"/></symbol>
+ <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.3"/></symbol>
+ <symbol id="left" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+ <symbol id="right" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></symbol>
+ <symbol id="arrow" viewBox="0 0 28 24"><path d="M2 12h23m-7-7 7 7-7 7"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+ <symbol id="camera" viewBox="0 0 24 24"><path d="M4 6.6h3L9 4h6l2 2.6h3Q22 6.6 22 9v8.5q0 2-2 2H4q-2 0-2-2V9Q2 6.6 4 6.6Z"/><circle cx="12" cy="13" r="4"/></symbol>
+ <symbol id="tour" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.25"/><path d="m16 7.9-2.4 5.7L8 16l2.4-5.6Z"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><path d="M8.5 5v14m7-14v14" stroke-width="3"/></symbol>
+ <symbol id="brush" viewBox="0 0 24 24"><path d="M8.5 13c2-3.2 9-10 11.6-10 .8 0 1 1 .6 2-1 2.5-7.5 9.1-9.9 10.5M8 13c-6-.3-3 5.5-6 6.5 5.5 2 10-1 8.8-4Z"/></symbol>
+ <symbol id="reset" viewBox="0 0 24 24"><path d="M3 5v6h6M3 11a9 9 0 1 1 1 6"/></symbol>
+ <symbol id="spark" viewBox="0 0 32 32"><path fill="currentColor" stroke="none" d="M16 0c1.9 13.7 2.3 14 16 16-13.7 2-14.1 2.3-16 16C14 18.3 13.7 18 0 16c13.7-2 14-2.3 16-16"/><path d="m8 8 16 16M8 24 24 8"/></symbol>
+</defs></svg>
+<main id="app">
+  <div id="stage">
+    <canvas id="world" aria-label="立体漫游"></canvas>
+    <div id="gallery"><div id="slides"></div><canvas id="dust"></canvas></div>
+    <div id="shade"></div>
+  </div>
+  <header>
+    <div class="brand gallery-only"><img src="./mark.svg" alt="" width="45" height="45"><b>画境</b><i></i><span>ARTSCAPE</span></div>
+    <button class="walk-only glass" id="leave" title="返回画廊 (Esc)"><svg><use href="#left"/></svg>返回画廊</button>
+    <nav aria-label="设置">
+      <button class="glass" id="sound" aria-pressed="false" aria-label="开启声音" title="开启声音 (M)">
+        <span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="soundLabel">声音关</span>
+      </button>
+      <button class="glass circle" id="fullscreen" aria-label="全屏" title="全屏 (F)"><svg><use href="#expand"/></svg></button>
+      <button class="glass circle" id="guide" aria-label="观展指南" title="观展指南 (?)"><svg><use href="#question"/></svg></button>
+    </nav>
+  </header>
+  <section id="identity" class="gallery-only" aria-live="polite">
+    <div class="eyebrow"><svg><use href="#spark"/></svg><span id="english">THE STARRY NIGHT</span></div>
+    <h1 id="name">星月夜</h1>
+    <p id="byline"><span id="artist">文森特 · 梵高</span><i></i><span id="date">1889</span></p>
+    <button id="enter" title="走进画中 (Enter)"><span>走进画中</span><svg viewBox="0 0 28 24"><use href="#arrow"/></svg></button>
+  </section>
+  <footer class="gallery-only">
+    <div class="counter"><b id="current">01</b><i></i><span>05</span></div>
+    <div class="strip" aria-label="切换画作">
+      <button id="prev" class="step" title="上一幅 (←)" aria-label="上一幅"><svg><use href="#left"/></svg></button>
+      <div id="picks"></div>
+      <button id="next" class="step" title="下一幅 (→)" aria-label="下一幅"><svg><use href="#right"/></svg></button>
+    </div>
+    <button id="details" title="画作信息 (I)"><svg><use href="#info"/></svg><span>画作信息</span></button>
+  </footer>
+  <aside class="walk-only" id="walking">
+    <div class="walk-title" id="place"></div>
+    <div id="stick" aria-label="拖动摇杆移动"><i></i></div>
+    <div id="tools">
+      <button class="glass" id="auto" title="自动漫游 (R)" aria-pressed="false"><svg><use href="#tour"/></svg><span>自动漫游</span></button>
+      <button class="glass" id="style" title="切换笔触 (V)"><svg><use href="#brush"/></svg><span>厚涂</span></button>
+      <button class="glass circle" id="resetView" aria-label="回到起点" title="回到起点 (0)"><svg><use href="#reset"/></svg></button>
+      <button class="glass circle" id="capture" aria-label="保存画面" title="保存画面 (E)"><svg><use href="#camera"/></svg></button>
+    </div>
+  </aside>
+  <div id="notice" role="status"></div>
+</main>
+<dialog id="modal" aria-labelledby="dialogTitle">
+  <button class="glass circle" id="dismiss" aria-label="关闭"><svg><use href="#close"/></svg></button>
+  <div id="contents"></div>
+</dialog>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
