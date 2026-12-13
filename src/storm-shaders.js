@@ -101,9 +101,9 @@ void main(){
  gl_FragColor=vec4(col*(1.-.92*focus),1.);
 }`
 export const vesselVert=/* glsl */`
-uniform float time, focus, lift;
+uniform float time, focus, lift, glance;
 attribute vec3 tint;
-attribute float crew;
+attribute float crew, pupil;
 varying vec3 localPos,ink;
 varying float human;
 void main(){
@@ -115,6 +115,17 @@ void main(){
     p.x+=upper*(1.-hero)*.067*sway;
     p.y+=upper*.023*sin(1.95*time+crew*.27);
     p.z+=upper*.044*sin(time*1.4+crew*.67);
+    if(pupil>.5){
+      float vertical=hero>.5 ? focus*(-.014+.03*glance-.01*lift) : .005*sin(1.75*time+crew);
+      p.y+=vertical;
+      p.x+=hero>.5 ? -.004*(1.-glance) : .007*cos(1.21*time+crew);
+    }
+    if(crew==4.){
+      // Look toward the bow as the vessel crests the wave.
+      vec2 neck=vec2(-.29,.89);
+      float angle=smoothstep(2.37,2.65,p.y)*(.26+.29*sin(.92*time));
+      p.xz=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*(p.xz-neck)+neck;
+    }
     if(hero>.5){
       float pitch=focus*(.49-.71*lift)*smoothstep(2.33,2.61,p.y);
       vec2 center=vec2(2.53,.71);

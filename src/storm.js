@@ -56,12 +56,16 @@ export function storm(scene,uniforms){
   const pen=painter(ship,uniforms)
   buildVessel(pen)
   const deck=pen.vertexCount()
-  const ends=mariners(pen)
+  const {ends,pupils}=mariners(pen)
   const body=pen.finish()
   const cast=new Uint8Array(pen.vertexCount())
   ends.forEach((end,i)=>cast.fill(i+1,i===0?deck:ends[i-1],end))
   body.geometry.setAttribute('crew',new T.BufferAttribute(cast,1))
+  const eyes=new Uint8Array(cast.length)
+  for(const [from,to] of pupils)eyes.fill(1,from,to)
+  body.geometry.setAttribute('pupil',new T.BufferAttribute(eyes,1))
   uniforms.lift={value:0}
+  uniforms.glance={value:0}
   body.material.vertexShader=S.vesselVert
   body.material.fragmentShader=S.vesselFrag
 
@@ -90,7 +94,9 @@ export function storm(scene,uniforms){
     ship.updateMatrixWorld()
     const sec=route*27.6
     uniforms.focus.value=auto?ease((sec-12.45)/1.33)*ease((19.28-sec)/1.19):0
-    uniforms.lift.value=auto?ease((sec-14.1)/1.95):0
+    // A glance toward the light precedes the captain's head by half a beat.
+    uniforms.glance.value=auto?ease((sec-13.72)/.62):0
+    uniforms.lift.value=auto?ease((sec-14.24)/1.81):0
     const lightning=still?0:max(0,1-(time-strike)*2.25)
     const clearing=auto&&!still ? .36*ease((sec-17.87)/.51)*ease((19.16-sec)/.78):0
     uniforms.flash.value=max(lightning*lightning,clearing)

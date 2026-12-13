@@ -1,7 +1,7 @@
 import { rgb } from './painter.js'
 
 const {sin,cos,PI,sqrt,max,min,abs}=Math,tau=2*PI
-const honey='#ffce3c',cream='#f8dfac',ink='#211b12',umber='#53422c'
+const honey='#ffcf49',cream='#f8e6c8',ink='#271d16',umber='#514536'
 const axes=[-1,1]
 const mix=(a,b,t)=>a.map((v,j)=>v+(b[j]-v)*t)
 const minus=(a,b)=>a.map((v,i)=>v-b[i])
@@ -11,7 +11,7 @@ const cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a]
 // Each performer has a separate vertex interval in the ship batch. This keeps
 // the eyes, head, curls and clothes in phase when the sailors brace themselves.
 export function mariners(pen){
-  const ends=[]
+  const ends=[],pupils=[]
   let seed=770
   const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
   function sailor(x,z,yaw,size,cloth,pose){
@@ -115,8 +115,14 @@ export function mariners(pen){
       tube([[f,.061,.012,.044],[f,.13,0,.036],[k*.224,.204,0,.062],
         [k*.215,.326,.003,.09],[k*.2,.46,-.005,.119],[.194*k,.592,-.018,.132],[.167*k,.75,0,.13]],
         [umber,'#997234','#f3a11e',honey,honey,honey,honey])
-      oval([f,.049,.076],.098,.051,.166,umber)
-      for(let j=-1;j<=1;j++)oval([f+j*.06+k*.046,.031,.186-.027*abs(j)],.041,.032,.098,umber,10)
+      oval([f,.049,.076],.086,.043,.165,umber)
+      for(let j=-1;j<=1;j++){
+        const dx=j*.065+k*.048
+        const end=.294-.043*abs(j)
+        tube([[f+j*.022,.051,.09,.042],[f+.61*dx,.041,.154,.036],
+          [f+.89*dx,.029,end-.055,.031],[f+dx,.025,end-.019,.024],
+          [f+dx,.023,end,.003]],umber,10)
+      }
     }
     if(!bare){
       const hem=captain?.018:red?.28:.449
@@ -125,8 +131,8 @@ export function mariners(pen){
         [1.34,.366,.35],[1.405,.323,.318],[1.476,.268,.252]],cloth,48,captain?.08:.06)
       if(!captain)surface([[.775,.474,.488],[.8,.484,.496],[.856,.477,.499],[.876,.468,.492]],'#513324',32,.019)
       for(let j=0;j<(captain?6:2);j++){
-        const arc=[]
-        for(let k=-8;k<=8;k++){
+        const arc=[],end=pose==='mast'?6:8
+        for(let k=-end;k<=end;k++){
           const a=k/8,y=1.416-.04*j-(.211+.055*j)*(1-a*a)+a*.071
           arc.push([.359*a,y,(.404+.0195*j)*sqrt(1-a*a*.813),.041-.008*abs(a)])
         }
@@ -136,9 +142,10 @@ export function mariners(pen){
     for(const k of axes){
       const arm=[k*.194,1.364,0]
       let elbow=[k*.501,.961,.02],hand=[k*.49,.692,.119]
+      if(pose==='rest')hand=[.202*k,.962+.04*k,.423]
       if(captain){elbow=[k*.457,.956,.141];hand=[k*.354,.731,.433]}
       if(red){elbow=[k*.336+.125,1.16+.115*k,.348];hand=[.393+.106*k,1.458+.146*k,.546]}
-      if(pose==='mast'){elbow=[k*.401+.16,1.208,.283];hand=[.324+.158*k,1.403+.203*k,.472]}
+      if(pose==='mast'){elbow=[k*.404+.096,1.195,.352];hand=[.315+.102*k,1.417+.171*k,.583]}
       if(pose==='row'){elbow=[.45*k,1.088,.211];hand=[.285*k,.991-.094*k,.534]}
       if(pose==='call'&&k>0){elbow=[.541,1.446,.032];hand=[.677,1.7,.109]}
       const bend=(a,b,t)=>mix(a,b,t)
@@ -146,6 +153,21 @@ export function mariners(pen){
       const relaxed=pose==='crew'||(pose==='call'&&k<0)
       const fabric=sleeve?cloth:honey
       const wrist=bend(elbow,hand,.839)
+      if(pose==='rest'){
+        // Rest the palms on the curved edge of the cream patch, fingers inward.
+        tube([[.175*k,1.41,0,.056],[.263*k,1.326,.039,.114],[.372*k,1.219,.109,.122],
+          [.441*k,1.098,.193,.109],[.458*k,1.039,.256,.111],
+          [.414*k,1.008,.314,.104],[.355*k,.986+.017*k,.371,.094],
+          [.288*k,.973+.027*k,.417,.077],[...hand,.054]],
+          [honey,honey,honey,honey,honey,honey,honey,'#b38b42',umber],18)
+        oval(hand,.081,.062,.056,umber)
+        for(let j=-1;j<=1;j++){
+          const fy=hand[1]+.037*j
+          tube([[k*.184,fy,.455,.022],[k*.142,fy+.01,.475,.021],[k*(.102+.011*abs(j)),fy+.014,.488,.012]],umber,8)
+        }
+        tube([[.223*k,hand[1]+.01,.443,.027],[.189*k,hand[1]+.064,.454,.024],[.158*k,hand[1]+.073,.447,.012]],umber,8)
+        continue
+      }
       if(relaxed){
         tube([[.16*k,1.406,0,.064],[.231*k,1.345,0,.102],[.306*k,1.274,0,.109],
           [.37*k,1.202,0,.11],[.427*k,1.117,.006,.1],[.47*k,1.028,.017,.09],
@@ -176,6 +198,7 @@ export function mariners(pen){
       pen.line(high,low,.042,'#695135')
       pen.line(low,[-4.84,1.64,.54],.036,'#745236')
     }
+    if(pose==='mast')pen.line(local([.344,1.48,.583]),[-.18,5.77,.06],.033,'#5e422d')
     if(pose==='row')pen.line(local([-.659,1.208,.532]),local([1.156,.612,.548]),.064,'#784126')
 
     // Green irises lie almost flush with the cheek. The small smile follows the
@@ -183,8 +206,10 @@ export function mariners(pen){
     for(const k of axes){
       oval([k*.12,1.807,.169],.055,.058,.034,'#639537',20)
       oval([k*.12,1.806,.176],.051,.053,.03,'#9edb5c',18)
-      oval([k*.121,1.805,.197],.029,.031,.014,'#061012',16)
+      const offset=pen.vertexCount()
+      oval([k*.121,1.805,.197],.028,.03,.014,'#061012',16)
       oval([k*.112,1.819,.212],.0045,.005,.003,'#d3eed5',8)
+      pupils.push([offset,pen.vertexCount()])
     }
     const smile=[]
     for(let j=-10;j<=10;j++){
@@ -231,9 +256,9 @@ export function mariners(pen){
   sailor(-3.61,.22,.1,1.19,'#a4351e','bow')
   sailor(-2.19,.84,.24,.93,'#56514b','row')
   sailor(-1.28,-.395,.82,1.08,'#454341','mast')
-  sailor(-.29,.89,-.15,.959,null,'crew')
+  sailor(-.29,.89,-.15,.959,null,'rest')
   sailor(1.1,.68,.012,1.02,'#3a3029','captain')
   sailor(1.89,-.53,-.3,1.118,'#393c3c','call')
   sailor(2.91,.4,-.33,.98,'#51463a','row')
-  return ends
+  return {ends,pupils}
 }
