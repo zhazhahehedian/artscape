@@ -1,16 +1,16 @@
 import { inspectArtwork } from './inspection.js'
 import { works } from './catalog.js'
-import { Soundscape } from './audio.js'
+import { setupMusic } from './music.js'
 import { animateGallery } from './gallery.js'
 
 const $=id=>document.getElementById(id)
-const app=$('app'), gallery=$('slides'), modal=$('modal'), audio=new Soundscape()
+const app=$('app'), gallery=$('slides'), modal=$('modal'), audio=setupMusic(works,notify)
 const mobile=matchMedia('(max-aspect-ratio: 4/5)')
 const touch=matchMedia('(pointer: coarse)')
 const number=n=>String(n).padStart(2,'0')
 const buttons=[],images=[]
 $('total').textContent=number(works.length)
-let index=-1,walking=false,loading=false,world,sound=false,noticeTimer,material=0
+let index=-1,walking=false,loading=false,world,noticeTimer,material=0
 const styles=['厚涂','点彩','柔彩']
 const work=()=>works[index]
 const url=(w,preview=false)=>'./art/'+(w.file||w.id)+(preview?'-sm':'')+'.webp'
@@ -42,10 +42,15 @@ for(const [i,w] of works.entries()){
 }
 position()
 mobile.addEventListener('change',position)
+const resetGallery=animateGallery($('dust'),gallery,
+  ()=>!walking&&!loading&&!modal.open&&!app.inert&&work(),
+  n=>select(index+n),(x,y,force)=>audio.strike(x,y,force))
+if(touch.matches)$('dragHint').querySelector('span').textContent='慢划拨动笔触'
 function select(i){
   if(loading||walking)return
   i=(i+works.length)%works.length
   if(i===index)return
+  resetGallery()
   index=i
   const w=work(),img=images[i]
   if(!img.hasAttribute('src'))img.src=url(w)
@@ -83,7 +88,7 @@ function select(i){
   history.replaceState(null,'',i||location.hash?'#'+w.id:location.pathname+location.search)
 }
 function selectFromHash(){
-  if(app.inert)document.querySelector('.inspection button:last-child').click()
+  if(app.inert)document.querySelector('.inspect-tools button:last-child').click()
   if(modal.open)modal.close()
   if(walking)leave()
   select(Math.max(0,works.findIndex(w=>w.id===location.hash.slice(1))))
@@ -92,7 +97,6 @@ selectFromHash()
 addEventListener('hashchange',selectFromHash)
 $('prev').onclick=()=>select(index-1)
 $('next').onclick=()=>select(index+1)
-animateGallery($('dust'),gallery,()=>!walking&&!modal.open&&!app.inert&&!work().flat,n=>select(index+n))
 let wheelTime=-1000
 $('gallery').addEventListener('wheel',e=>{
   const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY
@@ -100,13 +104,6 @@ $('gallery').addEventListener('wheel',e=>{
   wheelTime=performance.now()
   select(index+Math.sign(delta))
 })
-$('sound').onclick=async()=>{
-  try{sound=await audio.setEnabled(!sound)}catch{notify('当前设备无法开启声音');return}
-  $('sound').setAttribute('aria-pressed',sound)
-  $('soundLabel').textContent=sound?'声音开':'声音关'
-  $('sound').title=(sound?'关闭':'开启')+'声音 (M)'
-  $('sound').setAttribute('aria-label',$('sound').title)
-}
 if(!document.fullscreenEnabled)$('fullscreen').hidden=true
 $('fullscreen').onclick=async()=>{
   try{
@@ -119,6 +116,7 @@ document.addEventListener('fullscreenchange',()=>{
   $('fullscreen').title=document.fullscreenElement?'退出全屏 (F)':'全屏 (F)'
 })
 function openPanel(html){
+  resetGallery()
   $('contents').innerHTML=html
   if(!modal.open)modal.showModal()
   modal.scrollTop=0
@@ -140,17 +138,18 @@ $('details').onclick=()=>{
 }
 $('guide').onclick=()=>{
   const rows=work().flat?(touch.matches?
-    [['切换画作','左右轻扫'],['查看完整画面','轻触「欣赏全画」'],['缩放','双指捏合或双击'],['移动画面','放大后拖动'],['保存图片','轻触「保存」']]:
+    [['切换画作','左右快速轻扫'],['查看完整画面','轻触「欣赏全画」'],['缩放','双指捏合或双击'],['移动画面','放大后拖动'],['保存图片','轻触「保存」']]:
     [['切换画作','← →　或滚轮'],['欣赏全画 / 返回','Enter　/　Esc'],['缩放','双击、滚轮或 + −'],['移动画面','放大后拖动或方向键'],['适应窗口','0']]):
     touch.matches?
-    [['切换作品','左右轻扫'],['移动','拖动摇杆'],['转动视角','滑动画面'],['放大或缩小','双指捏合'],['漫游与笔触','屏幕下方工具栏']]:
+    [['切换作品','左右快速轻扫'],['移动','拖动摇杆'],['转动视角','滑动画面'],['放大或缩小','双指捏合'],['漫游与笔触','屏幕下方工具栏']]:
     [['切换画作','← →　或滚轮'],['走进画中 / 返回','Enter　/　Esc'],['向前后左右移动','W　A　S　D'],['环顾四周','按住拖动或方向键'],['调整视野','滚轮'],['自动漫游 / 回到起点','R　/　0'],['切换笔触 / 保存画面','V　/　E'],['隐藏工具栏','H'],['声音 / 全屏','M　/　F']]
+  rows.unshift(['拨动笔触',touch.matches?'在画面上慢慢划动':'按住鼠标拖动'],['选曲与音量','点声音旁的箭头'])
   openPanel(`<small>Visitor guide</small><h2 id="dialogTitle">观展指南</h2>
     <p>${work().flat?'两幅奶蛙特别篇以平面画作展出。打开全画后，可以放大看细节，也可以保存无文字的图片。':work().route+' 在画里轻点一下，惊起飞鸟、唤出流萤，或让水面泛起涟漪。'}</p>
     <dl>${rows.map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('')}</dl>
-    <p class="source">画廊收录六幅可漫游的中外名画和两幅奶蛙主题画作。</p>`)
+    <p class="source">开启声音后，划过画面可拨响琴弦。音乐默认随画切换。两幅奶蛙可以各配一首本地音乐，在声音菜单中选择，文件仅保存在本机浏览器。</p>`)
 }
-function inspect(){inspectArtwork(app,images[index])}
+function inspect(){resetGallery();inspectArtwork(app,images[index])}
 function tourUI(on){
   $('auto').setAttribute('aria-pressed',on)
   $('auto').querySelector('use').setAttribute('href',on?'#pause':'#tour')
@@ -159,6 +158,7 @@ function tourUI(on){
 async function enter(){
   if(walking||loading)return
   if(work().flat){inspect();return}
+  resetGallery()
   loading=true
   $('enter').disabled=true
   $('enter').querySelector('span').textContent='正在入画'
@@ -190,7 +190,7 @@ function wake(){
   app.classList.remove('quiet')
   clearTimeout(idleTimer)
   idleTimer=setTimeout(()=>{
-    if(walking&&!modal.open)app.classList.add('quiet')
+    if(walking&&!modal.open&&$('mixer').hidden)app.classList.add('quiet')
   },7400)
 }
 for(const type of ['pointerdown','pointermove','wheel','focusin']){
@@ -237,14 +237,14 @@ let keyboardFocus=false
 addEventListener('pointerdown',()=>keyboardFocus=false,true)
 addEventListener('keydown',e=>{
   if(e.key==='Tab')keyboardFocus=true
-  if(e.altKey||e.metaKey||e.ctrlKey||modal.open)return
+  if(e.defaultPrevented||e.altKey||e.metaKey||e.ctrlKey||modal.open||e.target.matches?.('input,select'))return
   const key=e.key.toLowerCase()
   if(loading)return
   if(walking&&key==='h'){notify('');app.classList.toggle('quiet');return}
   if(app.inert)return
   if(key==='enter'&&keyboardFocus&&e.target.closest?.('button'))return
   if(e.repeat&&!walking)return
-  const globalKeys={m:'sound',f:'fullscreen','?':'guide'}
+  const globalKeys={f:'fullscreen','?':'guide'}
   const keys=walking?{escape:'leave',r:'auto',v:'style',e:'capture','0':'resetView'}:
     {enter:'enter',arrowleft:'prev',arrowright:'next',i:'details'}
   const id=globalKeys[key]||keys[key]
@@ -252,5 +252,5 @@ addEventListener('keydown',e=>{
 })
 document.addEventListener('visibilitychange',()=>{
   if(walking)world.pause(document.hidden||modal.open)
-  if(sound)audio.setEnabled(!document.hidden)
+  if(document.hidden)resetGallery()
 })

@@ -11,7 +11,7 @@ export function inspectArtwork(app,source){
   const img=source.cloneNode()
   img.className='inspect'
   img.removeAttribute('style')
-  pane.innerHTML=`<div>
+  pane.innerHTML=`<div class="inspect-tools">
     <button class="glass circle" aria-label="缩小" title="缩小 (−)">−</button>
     <button class="glass circle" aria-label="放大" title="放大 (+)">+</button>
     <button class="glass fit" title="适应窗口 (0)" aria-label="适应窗口">100%</button>
@@ -22,7 +22,10 @@ export function inspectArtwork(app,source){
   const save=pane.querySelector('a')
   save.href=source.src
   save.download='画境-'+source.alt+'.webp'
+  const music=document.getElementById('music')
+  const home=music.parentElement
   pane.prepend(img)
+  pane.append(music)
   const pointers=new Map()
   let scale=1,x=0,y=0,tap,lastTap
   function apply(){
@@ -90,7 +93,7 @@ export function inspectArtwork(app,source){
   function reveal(){
     clearTimeout(idle)
     pane.classList.remove('idle')
-    idle=setTimeout(()=>pane.classList.add('idle'),3600)
+    idle=setTimeout(()=>{if(document.getElementById('mixer').hidden)pane.classList.add('idle')},3600)
   }
   for(const event of ['pointermove','pointerdown','wheel','focusin']){
     pane.addEventListener(event,reveal,{passive:true})
@@ -99,12 +102,13 @@ export function inspectArtwork(app,source){
     clearTimeout(idle)
     removeEventListener('resize',apply)
     removeEventListener('keydown',onKey)
+    home.prepend(music)
     pane.remove()
     app.inert=false
     previous?.focus()
   }
   function onKey(e){
-    if(e.altKey||e.metaKey||e.ctrlKey)return
+    if(e.defaultPrevented||e.altKey||e.metaKey||e.ctrlKey||e.target.matches?.('input,select'))return
     reveal()
     const key=e.key
     if(key==='Escape')back.click()

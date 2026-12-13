@@ -31,16 +31,39 @@
 <main id="app">
   <div id="stage">
     <canvas id="world" aria-label="立体漫游"></canvas>
-    <div id="gallery"><div id="slides"></div><canvas id="dust"></canvas></div>
+    <div id="gallery"><div id="slides"><canvas id="paint" aria-hidden="true" hidden></canvas></div><canvas id="dust"></canvas></div>
     <div id="shade"></div>
   </div>
   <header>
     <div class="brand gallery-only"><img src="./mark.svg" alt="" width="45" height="45"><b>画境</b><i></i><span>ARTSCAPE</span></div>
     <button class="walk-only glass" id="leave" title="返回画廊 (Esc)"><svg><use href="#left"/></svg>返回画廊</button>
     <nav aria-label="设置">
+      <section id="music" aria-label="画境原声">
       <button class="glass" id="sound" aria-pressed="false" aria-label="开启声音" title="开启声音 (M)">
         <span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span id="soundLabel">声音关</span>
       </button>
+      <button id="mixToggle" aria-label="选曲与音量" title="选曲与音量" aria-expanded="false" aria-controls="mixer">
+        <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <section id="mixer" aria-label="背景音乐" hidden>
+        <p class="track"><span id="trackName"></span><span id="playState"></span></p>
+        <p id="ambience"></p>
+        <select id="playlist" aria-label="选择背景音乐"><option value="">随画切换</option></select>
+        <label for="volume">音量<input type="range" id="volume" min="0" max="100" step="1" value="65"><output id="level" for="volume">65%</output></label>
+        <section id="localMusic" hidden>
+          <p id="localFor"></p>
+          <section class="file-actions">
+            <label id="pickMusic">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17V6l11-3v12M9 10l11-3"/><ellipse cx="6" cy="17.5" rx="3" ry="2.5"/><ellipse cx="17" cy="15.5" rx="3" ry="2.5"/></svg>
+              <span id="pickText">用本地音乐</span>
+              <input type="file" accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus" id="musicFile" aria-label="为这幅画选择本地音乐">
+            </label>
+            <button type="button" id="restoreMusic" hidden>恢复原声</button>
+          </section>
+          <p id="localNote" role="status"></p>
+        </section>
+      </section>
+      </section>
       <button class="glass circle" id="fullscreen" aria-label="全屏" title="全屏 (F)"><svg><use href="#expand"/></svg></button>
       <button class="glass circle" id="guide" aria-label="观展指南" title="观展指南 (?)"><svg><use href="#question"/></svg></button>
     </nav>
@@ -50,6 +73,7 @@
     <h1 id="name">星月夜</h1>
     <p id="byline"><span id="artist">文森特 · 梵高</span><i></i><span id="date">1889</span></p>
     <button id="enter" title="走进画中 (Enter)"><span>走进画中</span><svg viewBox="0 0 28 24"><use href="#arrow"/></svg></button>
+    <span id="dragHint"><svg viewBox="0 0 24 24"><use href="#brush"/></svg><span>按住拖动笔触</span></span>
   </section>
   <footer class="gallery-only">
     <div class="counter"><b id="current">01</b><i></i><span id="total"></span></div>

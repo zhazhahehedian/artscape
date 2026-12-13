@@ -295,7 +295,7 @@ export function createWorld(canvas,stick,onTour){
   addEventListener('resize',fit)
   addEventListener('blur',release)
   addEventListener('keydown',e=>{
-    if(!running||paused||e.metaKey||e.ctrlKey||e.altKey)return
+    if(!running||paused||e.metaKey||e.ctrlKey||e.altKey||e.defaultPrevented||e.target.matches?.('input,select'))return
     const k=e.key.toLowerCase()
     if(['w','s','a','d','shift','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){
       keys.add(k);e.preventDefault()
