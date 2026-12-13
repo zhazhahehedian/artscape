@@ -31,13 +31,6 @@ export function painter(scene,uniforms){
   function quad(a,b,c,d,col){
     tri(a,b,c,col);tri(a,c,d,col)
   }
-  // Smooth pigment gradients on continuous surfaces, in the same draw call.
-  function shadedQuad(a,b,c,d){
-    for(const v of [a,b,c,a,c,d]){
-      xyz.push(...v.p)
-      tints.push(...v.tone)
-    }
-  }
   function dot(p,r,col){
     for(let i=0;i<vertices.length;i+=3){
       for(let j=0;j<3;j++)xyz.push(p[j]+r[j]*vertices[i+j])
@@ -87,5 +80,5 @@ export function painter(scene,uniforms){
     batch(geo,brushVert,brushFrag)
     return body
   }
-  return {tri,quad,shadedQuad,line,dot,stroke,finish,vertexCount:()=>xyz.length/3}
+  return {tri,quad,line,dot,stroke,finish,vertexCount:()=>xyz.length/3}
 }

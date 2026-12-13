@@ -254,7 +254,6 @@ varying vec2 vUv;
 uniform sampler2D scene;
 uniform vec2 resolution;
 uniform int medium;
-uniform float focus;
 uniform int index;
 ${noise}
 float lum(vec3 col){return dot(col,vec3(.27,.59,.14));}
@@ -265,7 +264,7 @@ void main(){
  vec2 brush=px*scale;
  vec2 grain=vec2(noise2(point*.204),noise2(point*.193+18.))-.5;
  vec2 fields=vec2(noise2(point*.036),noise2(point*.042-12.))-.5;
- vec2 coord=vUv+brush*(grain*2.85+fields*3.7)*(index==5?.41:index==6?mix(.49,.23,focus):1.);
+ vec2 coord=vUv+brush*(grain*2.85+fields*3.7)*(index==5?.41:1.);
  vec3 color=texture2D(scene,coord).rgb;
  if(medium==1){
    // Staggered daubs, offset and coloured independently.
@@ -302,17 +301,8 @@ void main(){
    color=mix(color,vec3(1.,.83,.56)*(.36+.68*lum(color)),.28);
    color-=min(.14,.43*edge);
  }
- if(index==6&&focus>.0){
-   float width=.057+.31*(1.-vUv.y);
-   float dx=(vUv.x-.5)*resolution.x/resolution.y;
-   float shaft=dx/width;
-   float beam=exp(-shaft*shaft)*smoothstep(.08,1.,vUv.y);
-   float mote=noise2(vec2(shaft*12.,.4));
-   color+=focus*beam*vec3(.85,.64,.35)*(.31+.16*mote);
-   color*=1.-focus*.5*smoothstep(.13,.74,length(vUv-.5));
- }
  float vignette=smoothstep(.31,.74,length(vUv-.5));
- color=mix(vec3(lum(color)),color,index==5?.9:index==6?1.09:1.21);
+ color=mix(vec3(lum(color)),color,index==5?.9:1.21);
  color=(color-.45)*1.06+.46;
  color*=1.-.18*vignette;
  color+=(hash(point)-.5)*.044;

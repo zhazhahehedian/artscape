@@ -67,7 +67,7 @@ const scores = {
     ],
   },
   galilee: {
-    // Eight bars follow the 27.6 s voyage. The choir opens up in bars 5–6.
+    // The choir opens up in bars 5–6 as the percussion falls away.
     period: 3.45, beats: [0, .25, .5, .75], attack: .12, sustain: 3.2,
     partials: [[1, 1, 1], [2.005, .32, .67], [3.01, .16, .41]],
     wind: [[184, .056, .12], [880, .016, .18]],
@@ -76,6 +76,18 @@ const scores = {
       [36, 52, 55, 64, 0, 67, 65], [33, 52, 57, 62, 61, 0, 0],
       [38, 54, 57, 62, 0, 69, 0], [31, 50, 59, 66, 0, 64, 0],
       [34, 50, 53, 65, 0, 62, 0], [33, 52, 55, 64, 0, 61, 0],
+    ],
+  },
+  snow: {
+    // A solitary D minor pentatonic line over low, open fifths.
+    period: 9.6, beats: [.08, .31, .49, .76], attack: .32, sustain: 8.4,
+    partials: [[1, .52, 1], [2.001, .105, .81], [3.002, .042, .68]],
+    wind: [[192, .092, .076], [760, .031, .129]],
+    bars: [
+      [38, 45, 50, 62, 65, 67, 0], [31, 43, 50, 69, 0, 67, 65],
+      [36, 43, 48, 60, 0, 62, 0], [38, 45, 50, 0, 0, 0, 0],
+      [29, 41, 48, 65, 67, 69, 72], [36, 43, 48, 67, 0, 60, 0],
+      [31, 43, 50, 62, 60, 57, 0], [38, 45, 50, 62, 0, 0, 0],
     ],
   },
 }
@@ -163,7 +175,7 @@ function note(bus, score, start, pitch, gain) {
   }
 }
 
-// A short sheet of water. Rising filter sweeps give the breaking edge its spray.
+// Filtered noise swells for waves, splashes and a flute's breath.
 function wash(bus, noise, start, from, to, gain, attack, tail) {
   const ctx = bus.context
   const source = ctx.createBufferSource()
@@ -284,6 +296,7 @@ function phrase(bus, scene, start, count, noise) {
     if (!pitch) return
     const time = start + period * beat + rand(.03, .095)
     note(bus, score, time, pitch, (i === 0 ? .093 : .075) * rand(.84, 1.08))
+    if (scene === 'snow') wash(bus, noise, time - .06, 720, 1740, .014, .31, 1.38)
     if (scene === 'jade' && i === 2 && count % 2) {
       tone(bus, time - .17, hz(pitch - 2), .024, .18, 1, 2 ** (2 / 12))
     }
@@ -373,7 +386,6 @@ export class Soundscape {
     this.bus.connect(this.room)
     this.active = this.scene
     this.sources = ambience(this.bus, this.noise, scores[this.scene].wind)
-    this.started = now
     this.next = now + .09
     this.count = 0
     this.schedule()
@@ -392,8 +404,6 @@ export class Soundscape {
     if (!this.enabled) return
     const score = scores[this.active]
     const now = this.ctx.currentTime
-    // A stay in the gallery must not put the storm ahead of the journey.
-    if (this.active === 'galilee' && now - this.started > .25) this.startScene()
     const chord = score.bars[(this.count - 1) % score.bars.length]
     const pitches = [chord[1] + 12, chord[2] + 12, chord[1] + 24]
     pitches.forEach((pitch, i) => note(this.bus, score, now + .03 + .23 * i, pitch, .049 - i * .009))

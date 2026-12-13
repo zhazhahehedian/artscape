@@ -4,7 +4,6 @@ import { painter, rgb } from './painter.js'
 import { landscape } from './landscapes.js'
 import { flight } from './flight.js'
 import { river } from './river.js'
-import { storm, film } from './storm.js'
 import { works } from './catalog.js'
 
 // Each route is a sequence of [x, eye height, z, yaw, pitch] in metres/radians.
@@ -26,7 +25,6 @@ const settings={
     fog:'#dbbc82',fade:[8,46],limit:[12,-24,22],
     path:[[0,2.1,12,.009,.084],[-.58,1.42,6,.095,.08],[-1.37,1.39,1,.68,.13],[-2.15,1.36,-2.4,1.31,.135],[-.42,1.62,-8,.33,.14],[-.8,2,-15,-.29,.075],[0,2.4,-20,0,.135]]
   },
-  galilee:{fog:'#96816c',fade:[8,60],limit:[28,-28,28],duration:27.6,path:film},
   qingming:{
     fog:'#d2b68a',fade:[7,53],limit:[8.1,-37,24],duration:52,
     path:[[.15,3.48,19,0,-.055],[-1.3,2.85,12.5,.22,-.009],[-1.2,1.78,6.6,.27,.036],[.18,1.48,1,0,.032],[1.24,2.18,-5.2,-.48,.021],[1.39,3.65,-12,-1.65,-.116],[-.4,7.2,-18,-2.76,-.218],[-1.1,11.3,-21,-3.23,-.326]]
@@ -42,15 +40,7 @@ function along(path,s){
   const row=d=>path[clamp(k+d,0,path.length-1)]
   const u=t-k
   return row(0).map((p,i)=>{
-    const q=row(1)[i]
-    let m=(q-row(-1)[i])*.5,n=(row(2)[i]-p)*.5
-    if(path===film){
-      // Monotone tangents keep the lens outside the hull as the film jumps
-      // between a tight portrait and the distant storm establishing shot.
-      const tangent=(a,b)=>a*b>0?2*a*b/(a+b):0
-      m=tangent(p-row(-1)[i],q-p)
-      n=tangent(q-p,row(2)[i]-q)
-    }
+    const q=row(1)[i],m=(q-row(-1)[i])*.5,n=(row(2)[i]-p)*.5
     return p+u*(m+u*(3*(q-p)-2*m-n+u*(2*(p-q)+m+n)))
   })
 }
@@ -63,7 +53,7 @@ export function createWorld(canvas,stick,onTour){
   const buffer=new T.WebGLRenderTarget(1,1)
   const reflected=new T.WebGLRenderTarget(1,1)
   const uniforms={
-    focus:{value:0},flash:{value:0},impulse:{value:new T.Vector3(0,0,-16)},index:{value:0},time:{value:0},fog:{value:null},visibility:{value:null},
+    impulse:{value:new T.Vector3(0,0,-16)},index:{value:0},time:{value:0},fog:{value:null},visibility:{value:null},
     art:{value:null},reflection:{value:reflected.texture},scene:{value:buffer.texture},
     medium:{value:0},resolution:{value:new T.Vector2()}
   }
@@ -82,11 +72,12 @@ export function createWorld(canvas,stick,onTour){
   const postCamera=new T.Camera()
   const keys=new Set(),pointers=new Map()
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  let id,cfg,flock,tap,sea,zoomBias=0,running=false,paused=false,auto=false,route=0,customLook=[0,0],rejoin=0
+  let id,cfg,flock,tap,running=false,paused=false,auto=false,route=0,customLook=[0,0],rejoin=0
   let cam=[0,2,12,0,0],axis=[0,0],fov=60,goalFov=60,frameId,last,ratio=1
   let nFrames=0,frameStart=0,elapsed=0,walkDistance=0
   function build(name,img){
     if(id===name)return
+    if(!Object.hasOwn(settings,name))throw Error('No 3D route for this artwork')
     for(const child of [...scene.children]){
       scene.remove(child)
       if(child!==sky&&child!==water){
@@ -104,13 +95,10 @@ export function createWorld(canvas,stick,onTour){
     uniforms.art.value=tex
     uniforms.fog.value=new T.Vector3(...rgb(cfg.fog))
     uniforms.visibility.value=new T.Vector2(...cfg.fade)
-    sea=null
-    uniforms.focus.value=0;uniforms.flash.value=0
-    if(name==='galilee')sea=storm(scene,uniforms)
-    else scene.add(sky)
+    scene.add(sky)
     if(['pond','dawn','jade','qingming'].includes(name))scene.add(water)
     if(name==='qingming')river(painter(scene,uniforms))
-    else if(!sea)landscape(name,painter(scene,uniforms))
+    else landscape(name,painter(scene,uniforms))
     flock=flight(scene,name)
     id=name
   }
@@ -149,12 +137,7 @@ export function createWorld(canvas,stick,onTour){
   }
   function toggleTour(){
     if(!auto){
-      if(sea){
-        if(route>=1)reset()
-        customLook=[0,0];rejoin=1
-        setAuto(true)
-        return
-      }
+      if(route>=1)route=0
       let best=Infinity
       for(let j=0;j<=96;j++){
         const p=along(cfg.path,j/96),dist=Math.hypot(cam[0]-p[0],cam[2]-p[2])
@@ -173,12 +156,7 @@ export function createWorld(canvas,stick,onTour){
     cam=[...cfg.path[0]]
     customLook=[0,0]
     rejoin=0
-    zoomBias=0
-    if(sea){
-      sea.update(elapsed,0,false,reduced.matches)
-      cam=sea.frame(cam,innerWidth<innerHeight)
-    }
-    fov=goalFov=sea?cam[5]:innerWidth<innerHeight?72:60
+    fov=goalFov=innerWidth<innerHeight?72:60
     step(0)
   }
   function turn(yaw,pitch){
@@ -196,12 +174,7 @@ export function createWorld(canvas,stick,onTour){
     turn((held('arrowright')-held('arrowleft'))*dt*1.04,(held('arrowup')-held('arrowdown'))*dt*.84)
     if(auto){
       route=Math.min(1,route+dt/(cfg.duration||(id==='dawn'?45:36)))
-      let next=along(cfg.path,route)
-      if(sea){
-        sea.update(elapsed,route,auto,reduced.matches)
-        next=sea.frame(next,innerWidth<innerHeight)
-        goalFov=clamp(next[5]+zoomBias,29,91)
-      }
+      const next=along(cfg.path,route)
       next[3]+=customLook[0];next[4]=clamp(next[4]+customLook[1],-1.28,1.28)
       if(rejoin>0){
         const yaw=next[3]-cam[3]
@@ -235,10 +208,9 @@ export function createWorld(canvas,stick,onTour){
       }
       cam[0]=x;cam[2]=z
       walkDistance+=stride
-      const target=sea?sea.height(x,z,elapsed):water.parent?(id==='pond'?.91:id==='qingming'?1.72:1.43):1.74
+      const target=water.parent?(id==='pond'?.91:id==='qingming'?1.72:1.43):1.74
       cam[1]+=(target-cam[1])*(1-Math.exp(-dt*2.8))
     }
-    if(sea&&!auto)sea.update(elapsed,route,false,reduced.matches)
     fov+=(goalFov-fov)*(1-Math.exp(-dt*9))
     camera.fov=fov
     camera.updateProjectionMatrix()
@@ -333,8 +305,7 @@ export function createWorld(canvas,stick,onTour){
   canvas.addEventListener('wheel',e=>{
     if(!running||paused)return
     e.preventDefault()
-    if(sea&&auto)zoomBias=clamp(zoomBias+e.deltaY*.031,-14,25)
-    else goalFov=clamp(goalFov+e.deltaY*.031,29,91)
+    goalFov=clamp(goalFov+e.deltaY*.031,29,91)
   },{passive:false})
   canvas.onpointerdown=e=>{
     if(!running||paused)return
@@ -349,9 +320,7 @@ export function createWorld(canvas,stick,onTour){
     if(pointers.size>1){
       const other=[...pointers.values()].find(p=>p.pointerId!==e.pointerId)
       const span=p=>Math.hypot(p.clientX-other.clientX,p.clientY-other.clientY)
-      const change=(span(prev)-span(e))*.12
-      if(sea&&auto)zoomBias=clamp(zoomBias+change,-14,25)
-      else goalFov=clamp(goalFov+change,29,91)
+      goalFov=clamp(goalFov+(span(prev)-span(e))*.12,29,91)
     }else{
       const s=fov*.026/Math.min(innerHeight,innerWidth)
       turn((prev.clientX-e.clientX)*s,(e.clientY-prev.clientY)*s)
@@ -368,7 +337,6 @@ export function createWorld(canvas,stick,onTour){
     const {origin,direction}=ray.ray
     const dist=direction.y<-.03?-origin.y/direction.y:8
     const hit=ray.ray.at(Math.min(22,dist),new T.Vector3())
-    if(sea){sea.flash(elapsed);uniforms.impulse.value.set(hit.x,hit.z,elapsed);return}
     if(water.parent&&direction.y<-.03)uniforms.impulse.value.set(hit.x,hit.z,elapsed)
     if(id==='wheat')hit.y=Math.max(.81,hit.y)
     flock.release(hit,cam[3])

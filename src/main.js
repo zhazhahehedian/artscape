@@ -1,3 +1,4 @@
+import { inspectArtwork } from './inspection.js'
 import { works } from './catalog.js'
 import { Soundscape } from './audio.js'
 import { animateGallery } from './gallery.js'
@@ -35,7 +36,7 @@ for(const [i,w] of works.entries()){
   img.alt=w.name
   img.className='slide'
   img.draggable=false
-  img.style.filter=w.filter
+  img.style.filter=w.filter||'none'
   images.push(img)
   gallery.append(img)
 }
@@ -63,6 +64,10 @@ function select(i){
   $('name').classList.toggle('long',w.name.length>4)
   $('name').classList.toggle('epic',w.name.length>6)
   app.dataset.active=w.id
+  app.classList.toggle('flat',!!w.flat)
+  const action=w.flat?'欣赏全画':'走进画中'
+  $('enter').querySelector('span').textContent=action
+  $('enter').title=action+' (Enter)'
   $('english').textContent=w.en
   $('artist').textContent=w.artist
   $('date').textContent=w.date
@@ -77,10 +82,17 @@ function select(i){
   document.title=w.name+' · 画境 ARTSCAPE'
   history.replaceState(null,'',i||location.hash?'#'+w.id:location.pathname+location.search)
 }
-select(Math.max(0,works.findIndex(w=>w.id===location.hash.slice(1))))
+function selectFromHash(){
+  if(app.inert)document.querySelector('.inspection button:last-child').click()
+  if(modal.open)modal.close()
+  if(walking)leave()
+  select(Math.max(0,works.findIndex(w=>w.id===location.hash.slice(1))))
+}
+selectFromHash()
+addEventListener('hashchange',selectFromHash)
 $('prev').onclick=()=>select(index-1)
 $('next').onclick=()=>select(index+1)
-animateGallery($('dust'),gallery,()=>!walking&&!modal.open,n=>select(index+n))
+animateGallery($('dust'),gallery,()=>!walking&&!modal.open&&!app.inert&&!work().flat,n=>select(index+n))
 let wheelTime=-1000
 $('gallery').addEventListener('wheel',e=>{
   const delta=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY
@@ -118,48 +130,27 @@ modal.onclick=e=>{if(e.target===modal)modal.close()}
 $('dismiss').onclick=()=>modal.close()
 $('details').onclick=()=>{
   const w=work()
+  const credit=w.source?'<a href="'+w.source+'" target="_blank" rel="noopener noreferrer">灵感来自掂cc的同名短片 ↗</a>':w.inspiration
   openPanel(`<small>${w.en}</small><h2 id="dialogTitle">${w.name}</h2>
     <img src="${images[index].src}" alt="${w.name}">
     <p class="meta">${w.artist} · ${w.date} · ${w.style}</p>
-    <p>${w.note}</p><p class="source">${w.original?'<a href="'+w.source+'" target="_blank" rel="noopener noreferrer">灵感来自掂cc的同名短片 ↗</a> · 封面由 AI 绘制':w.museum+'藏'}</p>
-    <button class="option" id="inspect">放大看${w.original?'画作':'原作'}</button>`)
+    <p>${w.note}</p><p class="source">${w.flat?credit+' · AI 绘制':w.museum+'藏'}</p>
+    <button class="option" id="inspect">${w.flat?'欣赏全画':'放大看原作'}</button>`)
   $('inspect').onclick=()=>{modal.close();inspect()}
 }
 $('guide').onclick=()=>{
-  const rows=touch.matches?
+  const rows=work().flat?(touch.matches?
+    [['切换画作','左右轻扫'],['查看完整画面','轻触「欣赏全画」'],['缩放','双指捏合或双击'],['移动画面','放大后拖动'],['保存图片','轻触「保存」']]:
+    [['切换画作','← →　或滚轮'],['欣赏全画 / 返回','Enter　/　Esc'],['缩放','双击、滚轮或 + −'],['移动画面','放大后拖动或方向键'],['适应窗口','0']]):
+    touch.matches?
     [['切换作品','左右轻扫'],['移动','拖动摇杆'],['转动视角','滑动画面'],['放大或缩小','双指捏合'],['漫游与笔触','屏幕下方工具栏']]:
     [['切换画作','← →　或滚轮'],['走进画中 / 返回','Enter　/　Esc'],['向前后左右移动','W　A　S　D'],['环顾四周','按住拖动或方向键'],['调整视野','滚轮'],['自动漫游 / 回到起点','R　/　0'],['切换笔触 / 保存画面','V　/　E'],['隐藏工具栏','H'],['声音 / 全屏','M　/　F']]
   openPanel(`<small>Visitor guide</small><h2 id="dialogTitle">观展指南</h2>
-    <p>${work().route} ${work().id==='galilee'?'轻点海面呼唤雷光。开启声音，听风声里浮现的合唱。':'在画里轻点一下，惊起飞鸟、唤出流萤，或让水面泛起涟漪。'}</p>
+    <p>${work().flat?'两幅奶蛙特别篇以平面画作展出。打开全画后，可以放大看细节，也可以保存无文字的图片。':work().route+' 在画里轻点一下，惊起飞鸟、唤出流萤，或让水面泛起涟漪。'}</p>
     <dl>${rows.map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('')}</dl>
-    <p class="source">画廊收录六幅古典画作和一部原创特别篇。漫游空间依据画中景物重新构建。</p>`)
+    <p class="source">画廊收录六幅可漫游的中外名画和两幅奶蛙主题数字油画。</p>`)
 }
-function inspect(){
-  const img=images[index].cloneNode()
-  img.className='inspect';img.removeAttribute('style')
-  let scale=1,x=0,y=0,drag=null
-  const apply=()=>{
-    x=Math.min(innerWidth*(scale-1)/2,Math.max(-innerWidth*(scale-1)/2,x))
-    y=Math.min(innerHeight*(scale-1)/2,Math.max(-innerHeight*(scale-1)/2,y))
-    img.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')'
-  }
-  const zoom=amount=>{scale=Math.max(1,Math.min(6,scale*amount));apply()}
-  img.onwheel=e=>zoom(e.deltaY<0?1.18:.85)
-  img.onpointerdown=e=>{drag=e;img.setPointerCapture(e.pointerId)}
-  img.onpointermove=e=>{if(drag){x+=e.clientX-drag.clientX;y+=e.clientY-drag.clientY;drag=e;apply()}}
-  img.onpointerup=img.onpointercancel=()=>drag=null
-  const pane=document.createElement('div')
-  pane.className='inspection'
-  pane.innerHTML='<div><button class="glass circle" aria-label="缩小">−</button><button class="glass circle" aria-label="放大">+</button><button class="glass">返回</button></div>'
-  const controls=pane.querySelectorAll('button')
-  controls[0].onclick=()=>zoom(1/1.5)
-  controls[1].onclick=()=>zoom(1.5)
-  controls[2].onclick=()=>{pane.remove();app.inert=false}
-  pane.prepend(img)
-  app.inert=true
-  document.body.append(pane)
-  controls[2].focus()
-}
+function inspect(){inspectArtwork(app,images[index])}
 function tourUI(on){
   $('auto').setAttribute('aria-pressed',on)
   $('auto').querySelector('use').setAttribute('href',on?'#pause':'#tour')
@@ -167,6 +158,7 @@ function tourUI(on){
 }
 async function enter(){
   if(walking||loading)return
+  if(work().flat){inspect();return}
   loading=true
   $('enter').disabled=true
   $('enter').querySelector('span').textContent='正在入画'
@@ -181,7 +173,7 @@ async function enter(){
     wake()
     audio.chime()
     const hint=touch.matches?'拖动摇杆移动，滑动画面环顾四周':'W A S D 移动　·　拖动环顾四周　·　滚轮调整视野'
-    notify(work().id==='galilee'?'轻点海面呼唤雷光　·　拖动环顾四周':hint,4100)
+    notify(hint,4100)
   }catch(error){
     console.error(error)
     openPanel('<small>Art viewer</small><h2 id="dialogTitle">原作细看</h2><p>立体漫游暂时无法启动。请确认浏览器已开启硬件加速并支持 WebGL 2，也可以先放大原作欣赏笔触。</p><button class="option" id="flat">放大看原作</button>')
@@ -249,7 +241,7 @@ addEventListener('keydown',e=>{
   const key=e.key.toLowerCase()
   if(loading)return
   if(walking&&key==='h'){notify('');app.classList.toggle('quiet');return}
-  if(app.inert){if(key==='escape')document.querySelector('.inspection button:last-child').click();return}
+  if(app.inert)return
   if(key==='enter'&&keyboardFocus&&e.target.closest?.('button'))return
   if(e.repeat&&!walking)return
   const globalKeys={m:'sound',f:'fullscreen','?':'guide'}

@@ -30,9 +30,15 @@ export const works = [
     route:'沿汴河穿过虹桥，听橹声和两岸的市声。', focus:'50% 14%', mobile:'51% 45%', filter:'saturate(1.16) brightness(1.18) contrast(1.09)'
   },
   {
-    id:'galilee', name:'加利利海上的奶蛙', en:'Little Mariners of Galilee', artist:'画境 · 特别篇', date:'2026', style:'数字油画', original:true,
-    note:'七只奶蛙挤在一艘木船上。红衣水手攥紧帆索，船头一回回扎进浪里。风声忽然轻了，甲板上落下一束光。',
+    id:'galilee', name:'加利利海上的奶蛙', en:'Little Mariners of Galilee', artist:'画境 · 特别篇', date:'2026', style:'数字油画', flat:true,
+    note:'大浪正拍上船头，七只奶蛙挤在一艘木船上。红衣水手攥紧帆索，仰头望向云缝里漏下的光。顺着那道光，还能看见破帆上一根根透亮的细线。',
     source:'https://www.douyin.com/video/7657430826858324553',
-    route:'跟着奶蛙出海，在风浪里等一束光。', focus:'52% 49%', mobile:'36% 49%', filter:'saturate(1.08) brightness(1.05)'
+    focus:'52% 49%', mobile:'36% 49%'
+  },
+  {
+    id:'snow', name:'奶蛙·风雪山神庙', en:'Snow at the Mountain Temple', artist:'画境 · 特别篇', date:'2026', style:'数字油画', flat:true,
+    note:'草料场的火还在烧。山神庙外，奶蛙把包袱往肩上挪了挪，斗笠上已经积了一层雪。远处的火光和近处的一盏小灯，被风里扬起的红围巾连在了一起。',
+    inspiration:'取材于《水浒传》林教头风雪山神庙一节',
+    focus:'62% 43%', mobile:'68% 42%'
   }
 ]

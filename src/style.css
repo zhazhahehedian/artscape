@@ -151,30 +151,42 @@ dialog .option{width:100%;padding:14px;border:1px solid #fff3;border-radius:10px
 @media(prefers-reduced-motion:reduce){*,*::after{animation:none!important;transition:none!important}}
 [hidden]{display:none!important}
 dialog .source{color:#ebe7db99;font-size:13px;margin-top:9px}
-.inspection{position:fixed;inset:0;overflow:hidden;background:#060a10}
+.inspection{position:fixed;z-index:3;inset:0;overflow:hidden;background:#060a10}
 .inspect{width:100%;height:100%;object-fit:contain;cursor:grab;touch-action:none}
-.inspection div{position:absolute;bottom:5vh;right:var(--edge);display:flex;gap:12px}
-.inspection button{background:#0e1626b3}
+.inspection.idle div{opacity:0;pointer-events:none}
+.inspection div{transition:opacity .25s;position:absolute;bottom:max(3.5vh,calc(env(safe-area-inset-bottom) + 12px));left:50%;transform:translateX(-50%);display:flex;gap:8px}
+.inspection .glass{background:#08111fbd;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;letter-spacing:.04em}
+.inspection .glass:hover{background:#273548d9}
+.inspection .fit{width:76px;font:15px var(--latin);font-variant-numeric:tabular-nums}
 .inspection .circle{font-size:23px}
+.inspection a svg{width:18px}
+@media(max-width:480px){
+ .inspection div{gap:5px;--btn:36px}
+ .inspection .glass:not(.circle){padding:0 12px;font-size:13px;gap:6px}
+ .inspection .fit{width:52px}
+}
+.flat #dust{display:none}
+.flat #slides{transform:none!important}
+.flat .slide{transform:none}
 #app:not(.walk):has([data-bright]) #shade{background:linear-gradient(180deg,rgba(1,10,24,.5),transparent 22%,transparent 46%,rgba(3,9,17,.72) 100%),radial-gradient(ellipse 73% 96% at 0 70%,#070e1cc9,#020d204d 55%,transparent 76%)}
-/* Seven works share a centered strip, including on narrow display widths. */
-:root{--thumb:clamp(50px,5.7vw,105px)}
+/* Eight works share a centered strip, including on narrow display widths. */
+:root{--thumb:clamp(46px,5.33vw,100px)}
 .source a{color:var(--gold);text-underline-offset:4px}
 h1.epic{font-size:clamp(44px,min(4.84vw,8.72vh),118px);letter-spacing:.055em}
 #app[data-active=galilee]:not(.walk) #shade{background:linear-gradient(180deg,#03070952,transparent 24%,transparent 63%,#040914a6),radial-gradient(ellipse 56% 90% at 3% 72%,#000710b0,transparent 82%)}
 @media(max-width:1000px){
- :root{--thumb:5.9vw}#picks{gap:1.15vw}.strip{gap:.7vw}
+ :root{--thumb:5.45vw}#picks{gap:1vw}.strip{gap:.7vw}
  .step{width:32px}#details{gap:7px;font-size:13px}
 }
 @media(max-width:760px) and (orientation:portrait){
- :root{--thumb:min(9.45vw,62px)}
- #picks{gap:2vw}.strip{gap:.8vw}
+ :root{--thumb:min(8.03vw,59px)}
+ #picks{gap:1.8vw}.strip{gap:.55vw}
  .step{width:7vw}.pick{height:calc(var(--thumb)*.85)}
  h1.epic{font-size:min(10.1vw,6.25vh)}
  #english{max-width:79vw;line-height:1.65}
 }
 @media(max-height:590px) and (orientation:landscape){
- :root{--thumb:min(6.85vw,12vh)}.strip{gap:3px}
+ :root{--thumb:min(5.95vw,12vh)}.strip{gap:3px}
  h1.epic{font-size:min(6.2vw,10.8vh)}
 }
 @media(max-width:760px) and (orientation:landscape){
