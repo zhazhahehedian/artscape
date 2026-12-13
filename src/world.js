@@ -148,8 +148,7 @@ export function createWorld(canvas,stick,onTour){
     customLook=[0,0]
     rejoin=0
     fov=goalFov=innerWidth<innerHeight?72:60
-    camera.fov=fov
-    camera.updateProjectionMatrix()
+    step(0)
   }
   function turn(yaw,pitch){
     if(auto){

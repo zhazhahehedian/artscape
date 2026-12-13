@@ -57,12 +57,11 @@ void main(){
   }else if(index==1){uv.x+=.005*sin(time*.22+uv.y*4.);}
   // Extend the zenith with the upper paint band. On the far side of
   // the horizon sample cloud and foliage so the moon and sun occur once.
-  float beyond=smoothstep(.7854,.94,abs(az));
+  float beyond=smoothstep(.747,.816,abs(az));
   float across=uv.x;
   if(index==0 || index==1 || index==4){
     across=.256+.5*u;
     if(index==4)across=.048+.464*u;
-
   }
   if(uv.y>1.){
     uv.y=1.-.082*abs(sin((uv.y-1.)*11.));
@@ -70,6 +69,12 @@ void main(){
   uv.y=clamp(uv.y,.004,.997);
   float farY=index==0 ? .154+.846*uv.y : uv.y;
   vec3 rgb=mix(texture2D(art,uv).rgb,texture2D(art,vec2(across,farY)).rgb,beyond);
+  if(index==0 && v<.035){
+    // The sky above the painting is continuous brush texture. Avoid
+    // reflecting the crescent back into the upper corners of wide shots.
+    vec2 cap=vec2(.48+.24*d.x,.73+.13*d.z);
+    rgb=mix(rgb,texture2D(art,cap).rgb*.76,1.-smoothstep(-.075,.035,v));
+  }
   if(index==0){
     rgb=pow(rgb,vec3(1.15,1.07,.92))*vec3(1.11,1.11,1.27);
     rgb+=smoothstep(.61,.95,rgb.r)*vec3(.32,.20,.025)*(.76+.2*sin(time*1.2+u*21.));
